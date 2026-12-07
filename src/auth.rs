@@ -21,7 +21,7 @@ use web_time::Duration;
 use web_time::SystemTime;
 
 #[cfg(feature = "jwt")]
-use snafu::*;
+use snafu::ResultExt;
 
 /// The data necessary to authenticate as a Github App
 #[cfg(feature = "jwt")]
