@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.1](https://github.com/XAMPPRocky/octocrab/compare/v0.55.0...v0.55.1) - 2026-12-07
+
+### Fixed
+
+- fixed imports to avoid ambiguity with snafu ([#1008](https://github.com/XAMPPRocky/octocrab/pull/1008))
+
 ## [0.55.0](https://github.com/XAMPPRocky/octocrab/compare/v0.54.9...v0.55.0) - 2026-12-02
 
 ### Added
