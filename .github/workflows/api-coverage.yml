@@ -24,7 +24,7 @@ jobs:
           python-version: '3.11'
 
       - name: Cache OpenAPI Specification
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache
           key: openapi-spec-2022-11-28-v1
