@@ -307,7 +307,7 @@ use hyper::{Request, Response};
 
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
-use snafu::*;
+use snafu::{Backtrace, IntoError, ResultExt};
 use tower::{buffer::Buffer, util::BoxService, BoxError, Layer, Service, ServiceExt};
 
 use bytes::Bytes;
