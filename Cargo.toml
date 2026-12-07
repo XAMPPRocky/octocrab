@@ -56,7 +56,7 @@ cfg-if = "1.0.0"
 futures = { version = "0.3.15" }
 futures-core = { version = "0.3", optional = true }
 futures-util = { version = "0.3", optional = true }
-getrandom = { version = "0.2.15", features = ["js"] }
+getrandom = { version = "0.4.3", features = ["js"] }
 hex = "0.4"
 hmac = "0.12"
 jsonwebtoken = { version = "10", default-features = false, features = ["use_pem"], optional = true }
