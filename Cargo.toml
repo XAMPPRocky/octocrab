@@ -58,7 +58,7 @@ futures-core = { version = "0.3", optional = true }
 futures-util = { version = "0.3", optional = true }
 getrandom = { version = "0.2.15", features = ["js"] }
 hex = "0.4"
-hmac = "0.12"
+hmac = "0.13"
 jsonwebtoken = { version = "10", default-features = false, features = ["use_pem"], optional = true }
 http = "1.0.0"
 http-body = "1.0.0"
