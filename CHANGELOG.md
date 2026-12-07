@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.2](https://github.com/XAMPPRocky/octocrab/compare/v0.55.1...v0.55.2) - 2026-12-07
+
+### Other
+
+- tunes using rust-cache in github actions ([#1023](https://github.com/XAMPPRocky/octocrab/pull/1023))
+
 ## [0.55.1](https://github.com/XAMPPRocky/octocrab/compare/v0.55.0...v0.55.1) - 2026-12-07
 
 ### Fixed
