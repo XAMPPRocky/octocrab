@@ -1,8 +1,6 @@
 use super::*;
-use crate::error::{UriParseError, UriParseSnafu};
 use crate::from_response::FromResponse;
 use crate::models::repos::Asset;
-use std::convert::TryInto;
 
 /// Handler for GitHub's releases API.
 ///
@@ -813,15 +811,30 @@ impl<'octo, 'r1, 'r2> ListReleaseAssetsBuilder<'octo, 'r1, 'r2> {
     }
 }
 
-/// A builder pattern struct for updating release assets.
+enum UploadUrlSource {
+    FetchRelease,
+    UploadUri,
+    Explicit(String),
+}
+
+/// A builder pattern struct for uploading release assets.
 ///
 /// created by [`ReleasesHandler::upload_asset`].
+#[derive(serde::Serialize)]
 pub struct UploadAssetBuilder<'octo, 'repos, 'handler, 'name, 'label> {
+    #[serde(skip)]
     handler: &'handler ReleasesHandler<'octo, 'repos>,
+    #[serde(skip)]
     release_id: u64,
     name: &'name str,
+    #[serde(skip)]
     body: Bytes,
+    #[serde(skip_serializing_if = "Option::is_none")]
     label: Option<&'label str>,
+    #[serde(skip)]
+    content_type: Option<String>,
+    #[serde(skip)]
+    upload_url: UploadUrlSource,
 }
 
 impl<'octo, 'repos, 'handler, 'name, 'label>
@@ -839,6 +852,8 @@ impl<'octo, 'repos, 'handler, 'name, 'label>
             name,
             body,
             label: None,
+            content_type: None,
+            upload_url: UploadUrlSource::FetchRelease,
         }
     }
 
@@ -848,29 +863,68 @@ impl<'octo, 'repos, 'handler, 'name, 'label>
         self
     }
 
+    /// Sets the `Content-Type` header for the uploaded asset.
+    ///
+    /// Defaults to `"application/octet-stream"`.
+    pub fn content_type(mut self, content_type: impl Into<String>) -> Self {
+        self.content_type = Some(content_type.into());
+        self
+    }
+
+    /// Sets the release upload URL, skipping the extra `GET` round-trip to fetch the release when uploading assets.
+    ///
+    /// Accepts either a plain upload URL or the URI template returned in
+    /// [`crate::models::repos::Release::upload_url`] (e.g. `.../assets{?name,label}`).
+    pub fn upload_url(mut self, upload_url: impl Into<String>) -> Self {
+        self.upload_url = UploadUrlSource::Explicit(upload_url.into());
+        self
+    }
+
+    /// Skips the extra `GET` round-trip to fetch the release, constructing the upload URL
+    /// from [`OctocrabBuilder::upload_uri`](crate::OctocrabBuilder::upload_uri), the repository,
+    /// and the release ID.
+    pub fn skip_release_fetch(mut self) -> Self {
+        self.upload_url = UploadUrlSource::UploadUri;
+        self
+    }
+
     /// Sends the actual request.
     pub async fn send(self) -> crate::Result<Asset> {
-        // the url could be constructed without fetching the release, but if the user has no access to the release
-        // then he will not have access to upload to it.
-        let release = self.handler.get(self.release_id).await?;
+        let fetched_url;
+        let upload_url = match &self.upload_url {
+            UploadUrlSource::Explicit(url) => url.as_str(),
+            UploadUrlSource::UploadUri => {
+                let base = self.handler.handler.crab.upload_uri.to_string();
+                fetched_url = format!(
+                    "{}/{}/releases/{}/assets",
+                    base.trim_end_matches('/'),
+                    self.handler.handler.repo,
+                    self.release_id,
+                );
+                fetched_url.as_str()
+            }
+            UploadUrlSource::FetchRelease => {
+                fetched_url = self.handler.get(self.release_id).await?.upload_url;
+                fetched_url.as_str()
+            }
+        };
+        let base_url = upload_url
+            .split_once("{?")
+            .map_or(upload_url, |(base, _)| base);
 
-        let mut base_uri = format!(
-            "{}?name={}",
-            release.upload_url.replace("{?name,label}", ""),
-            self.name
-        );
-        if let Some(label) = self.label {
-            base_uri = format!("{base_uri}&label={label}");
-        }
-
-        let url: Uri = base_uri
-            .try_into()
-            .map_err(|_| UriParseError {})
-            .context(UriParseSnafu)?;
+        let url = self
+            .handler
+            .handler
+            .crab
+            .parameterized_uri(base_url, Some(&self))?;
+        let content_type = self
+            .content_type
+            .as_deref()
+            .unwrap_or("application/octet-stream");
         let request = Builder::new()
             .method(http::Method::POST)
             .uri(url)
-            .header(http::header::CONTENT_TYPE, "application/octet-stream")
+            .header(http::header::CONTENT_TYPE, content_type)
             .header(http::header::CONTENT_LENGTH, self.body.len())
             .body(self.body)
             .context(HttpSnafu)?;
