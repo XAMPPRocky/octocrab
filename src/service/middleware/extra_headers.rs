@@ -49,7 +49,14 @@ where
     }
 
     fn call(&mut self, mut req: Request<ReqBody>) -> Self::Future {
-        req.headers_mut().extend(self.headers.iter().cloned());
+        let headers = req.headers_mut();
+        // Iterate in reverse so later entries win if `self.headers` has duplicate names,
+        // while never overwriting or duplicating headers already set on the request.
+        for (key, value) in self.headers.iter().rev() {
+            if !headers.contains_key(key) {
+                headers.insert(key.clone(), value.clone());
+            }
+        }
         self.inner.call(req)
     }
 }

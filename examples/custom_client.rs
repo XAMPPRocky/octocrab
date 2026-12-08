@@ -23,10 +23,13 @@ async fn main() -> octocrab::Result<()> {
         .with_layer(&BaseUriLayer::new(Uri::from_static(
             "https://api.github.com",
         )))
-        .with_layer(&ExtraHeadersLayer::new(Arc::new(vec![(
-            USER_AGENT,
-            "octocrab".parse().unwrap(),
-        )])))
+        .with_layer(&ExtraHeadersLayer::new(Arc::new(vec![
+            (USER_AGENT, "octocrab".parse().unwrap()),
+            (
+                http::header::HeaderName::from_static("x-github-api-version"),
+                "2022-11-28".parse().unwrap(),
+            ),
+        ])))
         .with_auth(AuthState::None)
         .build()
         .unwrap();
