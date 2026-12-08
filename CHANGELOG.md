@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.3](https://github.com/XAMPPRocky/octocrab/compare/v0.55.2...v0.55.3) - 2026-12-08
+
+### Other
+
+- skipped release fetch before every upload + fixes for #1026 ([#1027](https://github.com/XAMPPRocky/octocrab/pull/1027))
+
 ## [0.55.2](https://github.com/XAMPPRocky/octocrab/compare/v0.55.1...v0.55.2) - 2026-12-07
 
 ### Other
