@@ -1593,7 +1593,7 @@ pub struct Octocrab {
     client: OctocrabService,
     auth_state: InternalAuthState,
     base_uri: Uri,
-    upload_uri: Uri,
+    pub(crate) upload_uri: Uri,
 }
 
 /// A builder for an installation-authenticated `Octocrab` with an optional repository scope.

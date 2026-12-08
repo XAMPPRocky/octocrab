@@ -65,6 +65,8 @@ mod repos_releases_get_by_tag;
 mod repos_releases_get_latest;
 #[path = "repos/repos_releases_list_test.rs"]
 mod repos_releases_list_test;
+#[path = "repos/repos_releases_upload_asset_test.rs"]
+mod repos_releases_upload_asset_test;
 #[path = "repos/repos_sbom_tests.rs"]
 mod repos_sbom_tests;
 #[path = "repos/repos_stargazers_tests.rs"]
