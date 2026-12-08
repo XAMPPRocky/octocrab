@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.4](https://github.com/XAMPPRocky/octocrab/compare/v0.55.3...v0.55.4) - 2026-12-08
+
+### Other
+
+- Fixed header precedence and deduplication for #1029
+
 ## [0.55.3](https://github.com/XAMPPRocky/octocrab/compare/v0.55.2...v0.55.3) - 2026-12-08
 
 ### Other
