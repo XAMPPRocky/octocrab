@@ -63,10 +63,12 @@ impl<'octo> MarkdownHandler<'octo> {
             .path_and_query("/markdown/raw")
             .build()
             .context(HttpSnafu)?;
-        let mut request = Builder::new().uri(uri).method(Method::POST);
-        request = request.header(http::header::CONTENT_TYPE, "text/x-markdown");
-
-        let request = self.crab.build_request(request, Some(&text.into()))?;
+        let request = Builder::new()
+            .uri(uri)
+            .method(Method::POST)
+            .header(http::header::CONTENT_TYPE, "text/x-markdown")
+            .body(text.into())
+            .context(HttpSnafu)?;
 
         self.crab
             .body_to_string(self.crab.execute(request).await?)

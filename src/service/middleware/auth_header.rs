@@ -67,7 +67,9 @@ where
         let allowed_authorities = [self.base_uri.authority(), self.upload_uri.authority()];
         if authority.is_none() || allowed_authorities.contains(&authority) {
             if let Some(auth_header) = &*self.auth_header {
-                req.headers_mut().append(AUTHORIZATION, auth_header.clone());
+                req.headers_mut()
+                    .entry(AUTHORIZATION)
+                    .or_insert_with(|| auth_header.clone());
             }
         }
         self.inner.call(req)

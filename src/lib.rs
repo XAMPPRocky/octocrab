@@ -584,6 +584,13 @@ impl OctocrabBuilder<NoSvc, DefaultOctocrabBuilderConfig, NoAuth, NotLayerReady>
 }
 
 impl<Config, Auth> OctocrabBuilder<NoSvc, Config, Auth, NotLayerReady> {
+    /// Attach a custom [`Service`] to the builder.
+    ///
+    /// Services attached via [`OctocrabBuilder::new_empty`] and `with_service`
+    /// do not automatically include octocrab's default middleware or default
+    /// headers (such as [`BaseUriLayer`], `User-Agent`, and
+    /// `X-GitHub-Api-Version`); attach them with [`Self::with_layer`] (for
+    /// example using [`ExtraHeadersLayer`]).
     pub fn with_service<Svc>(self, service: Svc) -> OctocrabBuilder<Svc, Config, Auth, LayerReady> {
         OctocrabBuilder {
             service,
@@ -796,6 +803,10 @@ impl OctocrabBuilder<NoSvc, DefaultOctocrabBuilderConfig, NoAuth, NotLayerReady>
     }
 
     /// Add an additional header to include with every request.
+    ///
+    /// Overrides built-in defaults (such as `User-Agent` and `X-GitHub-Api-Version`)
+    /// and any earlier `add_header` call for the same header name, while headers
+    /// set on an individual request still take precedence.
     pub fn add_header(mut self, key: HeaderName, value: String) -> Self {
         self.config.extra_headers.push((key, value));
         self
@@ -1217,16 +1228,37 @@ impl OctocrabBuilder<NoSvc, DefaultOctocrabBuilderConfig, NoAuth, NotLayerReady>
     /// Computes the extra headers, auth header/state, and base/upload URIs
     /// shared by [`Self::build`] and [`Self::build_with_reqwest`].
     fn prepare_config(config: DefaultOctocrabBuilderConfig) -> Result<PreparedConfig> {
-        let mut hmap: Vec<(HeaderName, HeaderValue)> = vec![];
+        let mut headers = HeaderMap::new();
 
         // Add the user agent header required by GitHub
-        hmap.push((USER_AGENT, HeaderValue::from_str("octocrab").unwrap()));
+        headers.insert(USER_AGENT, HeaderValue::from_static("octocrab"));
 
-        for preview in &config.previews {
-            hmap.push((
+        // Add default headers specified in Cargo.toml
+        // '[package.metadata.github-api].request-headers' section
+        for (key, value) in _SET_HEADERS_MAP {
+            headers.insert(
+                HeaderName::from_bytes(key.as_bytes())
+                    .map_err(http::Error::from)
+                    .context(HttpSnafu)?,
+                HeaderValue::from_str(value)
+                    .map_err(http::Error::from)
+                    .context(HttpSnafu)?,
+            );
+        }
+
+        if !config.previews.is_empty() {
+            let accept = config
+                .previews
+                .iter()
+                .map(crate::format_preview)
+                .collect::<Vec<_>>()
+                .join(", ");
+            headers.insert(
                 http::header::ACCEPT,
-                HeaderValue::from_str(crate::format_preview(preview).as_str()).unwrap(),
-            ));
+                HeaderValue::from_str(&accept)
+                    .map_err(http::Error::from)
+                    .context(HttpSnafu)?,
+            );
         }
 
         let (auth_header, auth_state): (Option<HeaderValue>, _) = match config.auth {
@@ -1268,12 +1300,12 @@ impl OctocrabBuilder<NoSvc, DefaultOctocrabBuilderConfig, NoAuth, NotLayerReady>
         };
 
         for (key, value) in config.extra_headers.iter() {
-            hmap.push((
+            headers.insert(
                 key.clone(),
                 HeaderValue::from_str(value.as_str())
                     .map_err(http::Error::from)
                     .context(HttpSnafu)?,
-            ));
+            );
         }
 
         let base_uri = config
@@ -1286,8 +1318,13 @@ impl OctocrabBuilder<NoSvc, DefaultOctocrabBuilderConfig, NoAuth, NotLayerReady>
             .clone()
             .unwrap_or_else(|| Uri::from_str(GITHUB_BASE_UPLOAD_URI).unwrap());
 
+        let extra_headers = headers
+            .into_iter()
+            .filter_map(|(k, v)| k.map(|k| (k, v)))
+            .collect();
+
         Ok(PreparedConfig {
-            extra_headers: hmap,
+            extra_headers,
             auth_header,
             auth_state,
             base_uri,
@@ -2585,14 +2622,13 @@ impl Octocrab {
         // In case octocrab needs to support cases where body is strictly streamable, it should use something like reqwest::Body,
         // since it differentiates between retryable bodies, and streams(aka, it implements try_clone(), which is needed for middlewares like retry).
 
-        // Add headers specified in Cargo.toml
-        // '[package.metadata.github-api].request-headers' section
-        for kv in _SET_HEADERS_MAP {
-            builder = builder.header(kv.0, kv.1);
-        }
-
         if let Some(body) = body {
-            builder = builder.header(http::header::CONTENT_TYPE, "application/json");
+            if !builder
+                .headers_ref()
+                .is_some_and(|h| h.contains_key(http::header::CONTENT_TYPE))
+            {
+                builder = builder.header(http::header::CONTENT_TYPE, "application/json");
+            }
             let serialized = serde_json::to_string(body).context(SerdeSnafu)?;
             let body: OctoBody = serialized.into();
             let request = builder.body(body).context(HttpSnafu)?;
@@ -2964,6 +3000,204 @@ mod tests {
             .send()
             .await
             .unwrap();
+    }
+
+    #[tokio::test]
+    async fn header_precedence_and_deduplication() {
+        use http::header::{HeaderName, ACCEPT, AUTHORIZATION, CONTENT_TYPE, USER_AGENT};
+        use wiremock::{matchers, Mock, MockServer, ResponseTemplate};
+
+        let api_version = HeaderName::from_static("x-github-api-version");
+
+        async fn header_values(server: &MockServer, name: &HeaderName) -> Vec<String> {
+            let reqs = server.received_requests().await.unwrap();
+            let req = reqs.last().unwrap();
+            req.headers
+                .get_all(name)
+                .iter()
+                .map(|v| v.to_str().unwrap().to_string())
+                .collect()
+        }
+
+        // 1. Default client sends built-in defaults once each.
+        let server = MockServer::start().await;
+        Mock::given(matchers::any())
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server)
+            .await;
+        let client = OctocrabBuilder::default()
+            .base_uri(server.uri())
+            .unwrap()
+            .build()
+            .unwrap();
+        client._get("/default").await.unwrap();
+        assert_eq!(header_values(&server, &api_version).await, ["2022-11-28"]);
+        assert_eq!(header_values(&server, &USER_AGENT).await, ["octocrab"]);
+
+        // 2. add_header overrides defaults (including same version) and earlier add_header without duplicating.
+        for (version, expected_ua) in [("2026-03-10", "my-app"), ("2022-11-28", "final-app")] {
+            let server = MockServer::start().await;
+            Mock::given(matchers::any())
+                .respond_with(ResponseTemplate::new(200))
+                .mount(&server)
+                .await;
+            let client = OctocrabBuilder::default()
+                .base_uri(server.uri())
+                .unwrap()
+                .add_header(api_version.clone(), "2022-11-28".to_string())
+                .add_header(api_version.clone(), version.to_string())
+                .add_header(USER_AGENT, "my-app".to_string())
+                .add_header(USER_AGENT, expected_ua.to_string())
+                .build()
+                .unwrap();
+            client._get("/override").await.unwrap();
+            assert_eq!(header_values(&server, &api_version).await, [version]);
+            assert_eq!(header_values(&server, &USER_AGENT).await, [expected_ua]);
+        }
+
+        // 3. Per-request headers win over add_header and defaults without duplicating.
+        let server = MockServer::start().await;
+        Mock::given(matchers::any())
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server)
+            .await;
+        let client = OctocrabBuilder::default()
+            .base_uri(server.uri())
+            .unwrap()
+            .personal_token("client-token")
+            .add_header(api_version.clone(), "2022-11-28".to_string())
+            .add_header(CONTENT_TYPE, "application/json".to_string())
+            .build()
+            .unwrap();
+
+        client
+            ._post("/json", Some(&serde_json::json!({"ok": true})))
+            .await
+            .unwrap();
+        assert_eq!(
+            header_values(&server, &CONTENT_TYPE).await,
+            ["application/json"]
+        );
+
+        let octet_req = http::Request::builder()
+            .method(Method::POST)
+            .uri("/upload")
+            .header(CONTENT_TYPE, "application/octet-stream")
+            .body(OctoBody::empty())
+            .unwrap();
+        client.execute(octet_req).await.unwrap();
+        assert_eq!(
+            header_values(&server, &CONTENT_TYPE).await,
+            ["application/octet-stream"]
+        );
+
+        let mut req_headers = HeaderMap::new();
+        req_headers.insert(api_version.clone(), "2026-03-10".parse().unwrap());
+        req_headers.insert(AUTHORIZATION, "Bearer req-token".parse().unwrap());
+        client
+            ._get_with_headers("/per-req", Some(req_headers))
+            .await
+            .unwrap();
+        assert_eq!(header_values(&server, &api_version).await, ["2026-03-10"]);
+        assert_eq!(
+            header_values(&server, &AUTHORIZATION).await,
+            ["Bearer req-token"]
+        );
+
+        // 4. Multiple previews combine into one Accept header, overridden by per-request Accept.
+        let server = MockServer::start().await;
+        Mock::given(matchers::any())
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server)
+            .await;
+        let client = OctocrabBuilder::default()
+            .base_uri(server.uri())
+            .unwrap()
+            .add_preview("a")
+            .add_preview("b")
+            .build()
+            .unwrap();
+        client._get("/previews").await.unwrap();
+        assert_eq!(
+            header_values(&server, &ACCEPT).await,
+            ["application/vnd.github.a-preview, application/vnd.github.b-preview"]
+        );
+
+        let mut accept_override = HeaderMap::new();
+        accept_override.insert(ACCEPT, "application/vnd.github.raw".parse().unwrap());
+        client
+            ._get_with_headers("/previews-override", Some(accept_override))
+            .await
+            .unwrap();
+        assert_eq!(
+            header_values(&server, &ACCEPT).await,
+            ["application/vnd.github.raw"]
+        );
+
+        // 5. markdown().render_raw sends raw text and single text/x-markdown Content-Type.
+        let server = MockServer::start().await;
+        Mock::given(matchers::any())
+            .respond_with(ResponseTemplate::new(200).set_body_string("<p>hi</p>"))
+            .mount(&server)
+            .await;
+        let client = OctocrabBuilder::default()
+            .base_uri(server.uri())
+            .unwrap()
+            .add_header(CONTENT_TYPE, "application/json".to_string())
+            .build()
+            .unwrap();
+        let html = client.markdown().render_raw("**hi**").await.unwrap();
+        assert_eq!(html, "<p>hi</p>");
+        assert_eq!(
+            header_values(&server, &CONTENT_TYPE).await,
+            ["text/x-markdown"]
+        );
+        let reqs = server.received_requests().await.unwrap();
+        assert_eq!(reqs.last().unwrap().body, b"**hi**");
+
+        // 6. build_request preserves pre-set Content-Type on JSON body.
+        let req = client
+            .build_request(
+                Builder::new()
+                    .method(Method::POST)
+                    .uri("/x")
+                    .header(CONTENT_TYPE, "text/plain"),
+                Some(&"hello"),
+            )
+            .unwrap();
+        let ct: Vec<_> = req.headers().get_all(CONTENT_TYPE).iter().collect();
+        assert_eq!(ct, [&"text/plain"]);
+    }
+
+    #[tokio::test]
+    async fn extra_headers_layer_last_wins_and_preserves_request_headers() {
+        use http::header::HeaderName;
+        use tower::{service_fn, Layer, Service, ServiceExt};
+
+        let x_foo = HeaderName::from_static("x-foo");
+        let x_bar = HeaderName::from_static("x-bar");
+        let layer = ExtraHeadersLayer::new(Arc::new(vec![
+            (x_foo.clone(), HeaderValue::from_static("first")),
+            (x_foo.clone(), HeaderValue::from_static("second")),
+            (x_bar.clone(), HeaderValue::from_static("from-layer")),
+        ]));
+        let mut svc = layer.layer(service_fn(|req: http::Request<OctoBody>| async move {
+            Ok::<_, std::convert::Infallible>(req)
+        }));
+        let req = http::Request::builder()
+            .uri("/test")
+            .header(&x_bar, "from-request")
+            .body(OctoBody::empty())
+            .unwrap();
+        let out = svc.ready().await.unwrap().call(req).await.unwrap();
+        assert_eq!(
+            out.headers().get_all(&x_foo).iter().collect::<Vec<_>>(),
+            [&"second"]
+        );
+        assert_eq!(
+            out.headers().get_all(&x_bar).iter().collect::<Vec<_>>(),
+            [&"from-request"]
+        );
     }
 
     use super::*;
