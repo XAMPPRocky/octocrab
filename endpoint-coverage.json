@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "label": "REST API v2022-11-28",
-  "message": "97.3%",
+  "message": "100.0%",
   "color": "brightgreen",
   "total": 1250,
-  "covered": 1216,
-  "missing": 34,
-  "percentage": 97.3
+  "covered": 1250,
+  "missing": 0,
+  "percentage": 100.0
 }
