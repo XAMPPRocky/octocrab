@@ -2368,6 +2368,14 @@ impl<'octo> RepoHandler<'octo> {
         self.crab.get(route, None::<&()>).await
     }
 
+    /// List planning statuses for a repository.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/repos/planning-statuses#list-planning-statuses-for-a-repository)
+    pub async fn planning_statuses(&self) -> Result<Vec<models::repos::PlanningStatus>> {
+        let route = format!("/{}/planning-statuses", self.repo);
+        self.crab.get(route, None::<&()>).await
+    }
+
     /// Update a repository.
     ///
     /// See: [GitHub API Documentation](https://docs.github.com/en/rest/repos/repos?apiVersion=2022-11-28#update-a-repository)
@@ -2609,5 +2617,26 @@ impl<'octo, 'b> RepoCopilotHandler<'octo, 'b> {
     ) -> Result<crate::models::CopilotCloudAgentConfiguration> {
         let route = format!("/{}/copilot/cloud-agent/configuration", self.handler.repo);
         self.handler.crab.get(route, None::<&()>).await
+    }
+
+    /// Get Copilot code review settings for a repository.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#get-copilot-code-review-settings-for-a-repository)
+    pub async fn get_code_review_settings(
+        &self,
+    ) -> Result<crate::models::RepoCopilotCodeReviewSettings> {
+        let route = format!("/{}/copilot/code-review/settings", self.handler.repo);
+        self.handler.crab.get(route, None::<&()>).await
+    }
+
+    /// Update Copilot code review settings for a repository.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#update-copilot-code-review-settings-for-a-repository)
+    pub async fn update_code_review_settings(
+        &self,
+        body: &impl serde::Serialize,
+    ) -> Result<crate::models::RepoCopilotCodeReviewSettings> {
+        let route = format!("/{}/copilot/code-review/settings", self.handler.repo);
+        self.handler.crab.patch(route, Some(body)).await
     }
 }

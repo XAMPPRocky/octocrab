@@ -1865,13 +1865,18 @@ impl Octocrab {
         actions::ActionsHandler::new(self)
     }
 
-    /// Creates a new [`api::agents::AgentsHandler`] for accessing GitHub Agents API.
+    /// Creates a new [`api::agents::AgentsHandler`] for accessing GitHub Agents API
+    /// (user-scoped automations and tasks).
+    ///
+    /// For repository-scoped agent automations, automation tags, revisions, tasks,
+    /// secrets, and variables, see [`Octocrab::repos`].
     pub fn agents(&self) -> api::agents::AgentsHandler<'_> {
         api::agents::AgentsHandler::new(self)
     }
 
     /// Creates a [`current::CurrentAuthHandler`] that allows you to access
-    /// information about the current authenticated user.
+    /// information about the current authenticated user, including profile,
+    /// repositories, invitations, issue fields, and issue types.
     pub fn current(&self) -> current::CurrentAuthHandler<'_> {
         current::CurrentAuthHandler::new(self)
     }
@@ -1889,7 +1894,11 @@ impl Octocrab {
     }
 
     /// Creates a [`copilot::CopilotHandler`] that allows you to access
-    /// GitHub's Copilot API.
+    /// GitHub's Copilot API (organization billing, metrics, code review
+    /// runner/settings/policies, and team customizations).
+    ///
+    /// For enterprise-level and repository-level Copilot settings and policies,
+    /// see [`Octocrab::enterprises`] and [`Octocrab::repos`].
     pub fn copilot(&self) -> copilot::CopilotHandler<'_> {
         copilot::CopilotHandler::new(self)
     }
@@ -2034,6 +2043,10 @@ impl Octocrab {
 
     /// Creates an [`enterprises::EnterpriseHandler`] for the specified enterprise,
     /// that allows you to access GitHub's enterprise API.
+    ///
+    /// Provides access to secret scanning alerts, code security configurations,
+    /// Dependabot alerts and repository access, Copilot coding agent and code
+    /// review policies, and Actions cache/OIDC settings.
     pub fn enterprises(&self, enterprise: impl Into<String>) -> enterprises::EnterpriseHandler<'_> {
         enterprises::EnterpriseHandler::new(self, enterprise.into())
     }
@@ -2043,13 +2056,18 @@ impl Octocrab {
     ///
     /// Provides access to organization webhooks, custom properties, organization roles,
     /// invitations, fine-grained personal access tokens, public members, outside collaborators,
-    /// blocked users, security managers, security products enablement, app installations, and more.
+    /// blocked users, security managers, security products enablement, app installations,
+    /// Dependabot (alerts, secrets, repository access), Copilot (billing, metrics, code review
+    /// runner/settings/policies, team customizations), secret scanning (alerts, custom patterns,
+    /// and bulk dry runs), issue fields and issue types, agent secrets/variables, and more.
     pub fn orgs(&self, owner: impl Into<String>) -> orgs::OrgHandler<'_> {
         orgs::OrgHandler::new(self, owner.into())
     }
 
     /// Creates a [`pulls::PullRequestHandler`] for the repo specified at
-    /// `owner/repo`, that allows you to access GitHub's pull request API.
+    /// `owner/repo`, that allows you to access GitHub's pull request API
+    /// (pull requests, reviews, comments, merges including async merges, and
+    /// Copilot code review requests).
     pub fn pulls(
         &self,
         owner: impl Into<String>,
@@ -2063,6 +2081,9 @@ impl Octocrab {
     ///
     /// Provides access to branches and branch protection, repository rulesets,
     /// deployment environments, webhooks, security and vulnerability alerts,
+    /// Dependabot (alerts, secrets, runner settings), secret scanning (alerts,
+    /// custom patterns, and bulk dry runs), Copilot (cloud agent and code review
+    /// settings), agent automations/tags/revisions, planning statuses,
     /// traffic statistics, GitHub Pages, deploy keys, autolinks, custom properties,
     /// commit comments, repository transfer, archive downloads, and more.
     ///
@@ -2079,8 +2100,9 @@ impl Octocrab {
     /// // Access branch protection rules
     /// let protection = repo.branches().protection("main").get().await?;
     ///
-    /// // Check Dependabot vulnerability alerts
+    /// // Check Dependabot vulnerability alerts and runner settings
     /// let alerts_enabled = repo.vulnerability_alerts().check().await?;
+    /// let runner_settings = repo.dependabot().get_runner_settings().await?;
     /// # Ok(())
     /// # }
     /// ```

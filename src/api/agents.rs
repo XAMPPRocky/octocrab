@@ -1,10 +1,11 @@
 use serde::Serialize;
 
 use crate::models::agents::{
-    AgentAutomation, AgentAutomationsResponse, AgentAvailableTool, AgentAvailableToolsResponse,
-    AgentAvailableTrigger, AgentMergeConfiguration, AgentPublicKey, AgentRepositoriesResponse,
-    AgentSecret, AgentSecretsResponse, AgentTask, AgentTasksResponse, AgentVariable,
-    AgentVariablesResponse,
+    AgentAutomation, AgentAutomationRevision, AgentAutomationRevisionsResponse, AgentAutomationTag,
+    AgentAutomationTagMembership, AgentAutomationTagsResponse, AgentAutomationsResponse,
+    AgentAvailableTool, AgentAvailableToolsResponse, AgentAvailableTrigger,
+    AgentMergeConfiguration, AgentPublicKey, AgentRepositoriesResponse, AgentSecret,
+    AgentSecretsResponse, AgentTask, AgentTasksResponse, AgentVariable, AgentVariablesResponse,
 };
 use crate::{Octocrab, Result};
 
@@ -109,6 +110,13 @@ impl<'octo, 'b> RepoAgentsHandler<'octo, 'b> {
 
     pub fn automations(&self) -> RepoAgentAutomationsHandler<'octo, 'b> {
         RepoAgentAutomationsHandler {
+            handler: self.handler,
+        }
+    }
+
+    /// Access repository agent automation tags API.
+    pub fn automation_tags(&self) -> RepoAgentAutomationTagsHandler<'octo, 'b> {
+        RepoAgentAutomationTagsHandler {
             handler: self.handler,
         }
     }
@@ -243,6 +251,230 @@ impl<'octo, 'b> RepoAgentAutomationsHandler<'octo, 'b> {
             automation_id.as_ref()
         );
         self.handler.crab.post(route, Some(body)).await
+    }
+
+    /// List revisions for an automation.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/agent-automations/agent-automations#list-revisions-for-an-automation)
+    pub fn list_revisions(
+        &self,
+        automation_id: impl Into<String>,
+    ) -> ListAutomationRevisionsBuilder<'octo, 'b> {
+        ListAutomationRevisionsBuilder {
+            handler: self.handler,
+            automation_id: automation_id.into(),
+            cursor: None,
+            per_page: None,
+        }
+    }
+
+    /// Get an automation revision.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/agent-automations/agent-automations#get-an-automation-revision)
+    pub async fn get_revision(
+        &self,
+        automation_id: impl AsRef<str>,
+        revision_id: impl AsRef<str>,
+    ) -> Result<AgentAutomationRevision> {
+        let route = format!(
+            "/agents/{}/automations/{}/revisions/{}",
+            self.handler.repo,
+            automation_id.as_ref(),
+            revision_id.as_ref()
+        );
+        self.handler.crab.get(route, None::<&()>).await
+    }
+
+    /// Attach an automation tag.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/agent-automations/agent-automations#attach-an-automation-tag)
+    pub async fn attach_tag(
+        &self,
+        automation_id: impl AsRef<str>,
+        tag_id: impl AsRef<str>,
+        expected_tag_membership_version: impl AsRef<str>,
+    ) -> Result<AgentAutomationTagMembership> {
+        let route = format!(
+            "/agents/{}/automations/{}/tags/{}",
+            self.handler.repo,
+            automation_id.as_ref(),
+            tag_id.as_ref()
+        );
+        let body = serde_json::json!({
+            "expected_tag_membership_version": expected_tag_membership_version.as_ref(),
+        });
+        self.handler.crab.put(route, Some(&body)).await
+    }
+
+    /// Detach an automation tag.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/agent-automations/agent-automations#detach-an-automation-tag)
+    pub async fn detach_tag(
+        &self,
+        automation_id: impl AsRef<str>,
+        tag_id: impl AsRef<str>,
+        expected_tag_membership_version: impl AsRef<str>,
+    ) -> Result<AgentAutomationTagMembership> {
+        let route = format!(
+            "/agents/{}/automations/{}/tags/{}",
+            self.handler.repo,
+            automation_id.as_ref(),
+            tag_id.as_ref()
+        );
+        let uri = self.handler.crab.parameterized_uri(
+            route,
+            Some(&[(
+                "expected_tag_membership_version",
+                expected_tag_membership_version.as_ref(),
+            )]),
+        )?;
+        let res = self.handler.crab._delete(uri, None::<&()>).await?;
+        <AgentAutomationTagMembership as crate::FromResponse>::from_response(
+            crate::map_github_error(res).await?,
+        )
+        .await
+    }
+}
+
+/// Builder for listing revisions of a repository agent automation.
+#[derive(Serialize)]
+pub struct ListAutomationRevisionsBuilder<'octo, 'b> {
+    #[serde(skip)]
+    handler: &'b RepoHandler<'octo>,
+    #[serde(skip)]
+    automation_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cursor: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    per_page: Option<u8>,
+}
+
+impl<'octo, 'b> ListAutomationRevisionsBuilder<'octo, 'b> {
+    /// Cursor for pagination.
+    pub fn cursor(mut self, cursor: impl Into<String>) -> Self {
+        self.cursor = Some(cursor.into());
+        self
+    }
+
+    /// Results per page.
+    pub fn per_page(mut self, per_page: impl Into<u8>) -> Self {
+        self.per_page = Some(per_page.into());
+        self
+    }
+
+    /// Sends the request and returns the automation revisions.
+    pub async fn send(self) -> Result<AgentAutomationRevisionsResponse> {
+        let route = format!(
+            "/agents/{}/automations/{}/revisions",
+            self.handler.repo, self.automation_id
+        );
+        self.handler.crab.get(route, Some(&self)).await
+    }
+}
+
+/// Handler for repository agent automation tags.
+pub struct RepoAgentAutomationTagsHandler<'octo, 'b> {
+    handler: &'b RepoHandler<'octo>,
+}
+
+impl<'octo, 'b> RepoAgentAutomationTagsHandler<'octo, 'b> {
+    /// List automation tags in a repository.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/agent-automations/agent-automations#list-automation-tags-in-a-repository)
+    pub fn list(&self) -> ListRepoAgentAutomationTagsBuilder<'octo, 'b> {
+        ListRepoAgentAutomationTagsBuilder {
+            handler: self.handler,
+            page: None,
+            per_page: None,
+        }
+    }
+
+    /// Create an automation tag in a repository.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/agent-automations/agent-automations#create-an-automation-tag-in-a-repository)
+    pub async fn create(&self, body: &impl Serialize) -> Result<AgentAutomationTag> {
+        let route = format!("/agents/{}/automation-tags", self.handler.repo);
+        self.handler.crab.post(route, Some(body)).await
+    }
+
+    /// Get an automation tag in a repository.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/agent-automations/agent-automations#get-an-automation-tag-in-a-repository)
+    pub async fn get(&self, tag_id: impl AsRef<str>) -> Result<AgentAutomationTag> {
+        let route = format!(
+            "/agents/{}/automation-tags/{}",
+            self.handler.repo,
+            tag_id.as_ref()
+        );
+        self.handler.crab.get(route, None::<&()>).await
+    }
+
+    /// Update an automation tag in a repository.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/agent-automations/agent-automations#update-an-automation-tag-in-a-repository)
+    pub async fn update(
+        &self,
+        tag_id: impl AsRef<str>,
+        body: &impl Serialize,
+    ) -> Result<AgentAutomationTag> {
+        let route = format!(
+            "/agents/{}/automation-tags/{}",
+            self.handler.repo,
+            tag_id.as_ref()
+        );
+        self.handler.crab.patch(route, Some(body)).await
+    }
+
+    /// Delete an automation tag in a repository.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/agent-automations/agent-automations#delete-an-automation-tag-in-a-repository)
+    pub async fn delete(
+        &self,
+        tag_id: impl AsRef<str>,
+        expected_tag_version: impl AsRef<str>,
+    ) -> Result<()> {
+        let route = format!(
+            "/agents/{}/automation-tags/{}",
+            self.handler.repo,
+            tag_id.as_ref()
+        );
+        let uri = self.handler.crab.parameterized_uri(
+            route,
+            Some(&[("expected_tag_version", expected_tag_version.as_ref())]),
+        )?;
+        let res = self.handler.crab._delete(uri, None::<&()>).await?;
+        crate::map_github_error(res).await.map(drop)
+    }
+}
+
+/// Builder for listing repository agent automation tags.
+#[derive(Serialize)]
+pub struct ListRepoAgentAutomationTagsBuilder<'octo, 'b> {
+    #[serde(skip)]
+    handler: &'b RepoHandler<'octo>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    page: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    per_page: Option<u8>,
+}
+
+impl<'octo, 'b> ListRepoAgentAutomationTagsBuilder<'octo, 'b> {
+    /// Page number of the results to fetch.
+    pub fn page(mut self, page: impl Into<u32>) -> Self {
+        self.page = Some(page.into());
+        self
+    }
+
+    /// Results per page.
+    pub fn per_page(mut self, per_page: impl Into<u8>) -> Self {
+        self.per_page = Some(per_page.into());
+        self
+    }
+
+    /// Sends the request and returns the automation tags.
+    pub async fn send(self) -> Result<AgentAutomationTagsResponse> {
+        let route = format!("/agents/{}/automation-tags", self.handler.repo);
+        self.handler.crab.get(route, Some(&self)).await
     }
 }
 

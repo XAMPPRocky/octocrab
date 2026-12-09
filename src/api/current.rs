@@ -622,6 +622,16 @@ impl<'octo> CurrentAuthHandler<'octo> {
         UserRepoInvitationsHandler::new(self.crab)
     }
 
+    /// A client to GitHub's issue fields API for the authenticated user.
+    pub fn issue_fields(&self) -> CurrentUserIssueFieldsHandler<'octo> {
+        CurrentUserIssueFieldsHandler { crab: self.crab }
+    }
+
+    /// A client to GitHub's issue types API for the authenticated user.
+    pub fn issue_types(&self) -> CurrentUserIssueTypesHandler<'octo> {
+        CurrentUserIssueTypesHandler { crab: self.crab }
+    }
+
     /// List repository invitations for the authenticated user.
     ///
     /// See: [GitHub API Documentation](https://docs.github.com/en/rest/collaborators/invitations?apiVersion=2022-11-28#list-repository-invitations-for-the-authenticated-user)
@@ -1669,5 +1679,92 @@ impl<'octo> CreateUserRepoBuilder<'octo> {
 
     pub async fn send(self) -> Result<models::Repository> {
         self.crab.post("/user/repos", Some(&self)).await
+    }
+}
+
+/// Handler for issue fields belonging to the authenticated user.
+pub struct CurrentUserIssueFieldsHandler<'octo> {
+    crab: &'octo Octocrab,
+}
+
+impl<'octo> CurrentUserIssueFieldsHandler<'octo> {
+    /// List issue fields for the authenticated user.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/users/issue-fields#list-issue-fields)
+    pub async fn list(&self) -> Result<Vec<models::issues::UserIssueField>> {
+        self.crab.get("/user/issue-fields", None::<&()>).await
+    }
+
+    /// Create an issue field for the authenticated user.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/users/issue-fields#create-an-issue-field)
+    pub async fn create(
+        &self,
+        body: &impl serde::Serialize,
+    ) -> Result<models::issues::UserIssueField> {
+        self.crab.post("/user/issue-fields", Some(body)).await
+    }
+
+    /// Update an issue field for the authenticated user.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/users/issue-fields#update-an-issue-field)
+    pub async fn update(
+        &self,
+        issue_field_id: u64,
+        body: &impl serde::Serialize,
+    ) -> Result<models::issues::UserIssueField> {
+        let route = format!("/user/issue-fields/{issue_field_id}");
+        self.crab.patch(route, Some(body)).await
+    }
+
+    /// Delete an issue field for the authenticated user.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/users/issue-fields#delete-an-issue-field)
+    pub async fn delete(&self, issue_field_id: u64) -> Result<()> {
+        let route = format!("/user/issue-fields/{issue_field_id}");
+        let res = self.crab._delete(route, None::<&()>).await?;
+        crate::map_github_error(res).await.map(drop)
+    }
+}
+
+/// Handler for issue types belonging to the authenticated user.
+pub struct CurrentUserIssueTypesHandler<'octo> {
+    crab: &'octo Octocrab,
+}
+
+impl<'octo> CurrentUserIssueTypesHandler<'octo> {
+    /// List issue types for the authenticated user.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/users/issue-types#list-issue-types)
+    pub async fn list(&self) -> Result<Vec<models::IssueType>> {
+        self.crab.get("/user/issue-types", None::<&()>).await
+    }
+
+    /// Create an issue type for the authenticated user.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/users/issue-types#create-an-issue-type)
+    pub async fn create(&self, body: &impl serde::Serialize) -> Result<models::IssueType> {
+        self.crab.post("/user/issue-types", Some(body)).await
+    }
+
+    /// Update an issue type for the authenticated user.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/users/issue-types#update-an-issue-type)
+    pub async fn update(
+        &self,
+        issue_type_id: u64,
+        body: &impl serde::Serialize,
+    ) -> Result<models::IssueType> {
+        let route = format!("/user/issue-types/{issue_type_id}");
+        self.crab.put(route, Some(body)).await
+    }
+
+    /// Delete an issue type for the authenticated user.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/users/issue-types#delete-an-issue-type)
+    pub async fn delete(&self, issue_type_id: u64) -> Result<()> {
+        let route = format!("/user/issue-types/{issue_type_id}");
+        let res = self.crab._delete(route, None::<&()>).await?;
+        crate::map_github_error(res).await.map(drop)
     }
 }

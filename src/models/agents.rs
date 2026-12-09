@@ -25,6 +25,14 @@ pub struct AgentAutomation {
     pub prompt: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tools: Option<serde_json::Value>,
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    pub automation_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<AgentAutomationActor>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub created_at: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -246,4 +254,72 @@ pub struct AgentMergeConfiguration {
 #[non_exhaustive]
 pub struct AgentMergeUser {
     pub id: u64,
+}
+
+/// An automation tag in a repository.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AgentAutomationTag {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub version: String,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// Response for listing automation tags in a repository.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AgentAutomationTagsResponse {
+    pub tags: Vec<AgentAutomationTag>,
+    pub total_count: u64,
+}
+
+/// Tag membership state for an agent automation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AgentAutomationTagMembership {
+    pub automation_id: String,
+    #[serde(default)]
+    pub tag_ids: Vec<String>,
+    #[serde(default)]
+    pub unavailable_tag_ids: Vec<String>,
+    pub version: String,
+}
+
+/// Minimal actor reference in an agent automation revision.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AgentAutomationActor {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<u64>,
+}
+
+/// A revision entry for an agent automation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AgentAutomationRevision {
+    pub id: String,
+    pub automation_id: String,
+    pub revision_number: i64,
+    pub change_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub creator: Option<AgentAutomationActor>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub editor: Option<AgentAutomationActor>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub editor_type: Option<String>,
+    pub changed_at: Timestamp,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub restored_from_revision_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub snapshot: Option<AgentAutomation>,
+}
+
+/// Response for listing revisions of an agent automation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AgentAutomationRevisionsResponse {
+    pub revisions: Vec<AgentAutomationRevision>,
 }

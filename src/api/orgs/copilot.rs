@@ -305,4 +305,112 @@ impl<'octo, 'r> CopilotHandler<'octo, 'r> {
         );
         self.crab.get(route, None::<&()>).await
     }
+
+    /// Get the Copilot code review runner configuration for an organization.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#get-the-copilot-code-review-runner-configuration-for-an-organization)
+    pub async fn get_code_review_runner(
+        &self,
+    ) -> crate::Result<crate::models::OrgCopilotCodeReviewRunner> {
+        let route = format!("/orgs/{}/copilot/code-review/runner", self.owner);
+        self.crab.get(route, None::<&()>).await
+    }
+
+    /// Set the Copilot code review runner configuration for an organization.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#set-the-copilot-code-review-runner-configuration-for-an-organization)
+    pub async fn set_code_review_runner(
+        &self,
+        body: &impl serde::Serialize,
+    ) -> crate::Result<crate::models::OrgCopilotCodeReviewRunner> {
+        let route = format!("/orgs/{}/copilot/code-review/runner", self.owner);
+        self.crab.put(route, Some(body)).await
+    }
+
+    /// Get Copilot code review settings for an organization.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#get-copilot-code-review-settings-for-an-organization)
+    pub async fn get_code_review_settings(
+        &self,
+    ) -> crate::Result<crate::models::OrgCopilotCodeReviewSettings> {
+        let route = format!("/orgs/{}/copilot/code-review/settings", self.owner);
+        self.crab.get(route, None::<&()>).await
+    }
+
+    /// Update Copilot code review settings for an organization.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#update-copilot-code-review-settings-for-an-organization)
+    pub async fn update_code_review_settings(
+        &self,
+        body: &impl serde::Serialize,
+    ) -> crate::Result<crate::models::OrgCopilotCodeReviewSettings> {
+        let route = format!("/orgs/{}/copilot/code-review/settings", self.owner);
+        self.crab.patch(route, Some(body)).await
+    }
+
+    /// Get the Copilot code review policy for an organization.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#get-the-copilot-code-review-policy-for-an-organization)
+    pub async fn get_code_review_policy(
+        &self,
+    ) -> crate::Result<crate::models::OrgCopilotCodeReviewPolicy> {
+        let route = format!("/orgs/{}/copilot/policies/code-review", self.owner);
+        self.crab.get(route, None::<&()>).await
+    }
+
+    /// Set the Copilot code review policy for an organization.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#set-the-copilot-code-review-policy-for-an-organization)
+    pub async fn set_code_review_policy(&self, body: &impl serde::Serialize) -> crate::Result<()> {
+        let route = format!("/orgs/{}/copilot/policies/code-review", self.owner);
+        let res = self.crab._put(route, Some(body)).await?;
+        crate::map_github_error(res).await.map(drop)
+    }
+
+    /// Get Copilot customizations for a team.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-team-customizations#get-copilot-customizations-for-a-team)
+    pub async fn get_team_customizations(
+        &self,
+        team_slug: impl AsRef<str>,
+    ) -> crate::Result<crate::models::CopilotTeamCustomizations> {
+        let route = format!(
+            "/orgs/{}/teams/{}/copilot/customizations",
+            self.owner,
+            team_slug.as_ref()
+        );
+        self.crab.get(route, None::<&()>).await
+    }
+
+    /// Set Copilot customizations for a team.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-team-customizations#set-copilot-customizations-for-a-team)
+    pub async fn set_team_customizations(
+        &self,
+        team_slug: impl AsRef<str>,
+        body: &impl serde::Serialize,
+    ) -> crate::Result<crate::models::CopilotTeamCustomizations> {
+        let route = format!(
+            "/orgs/{}/teams/{}/copilot/customizations",
+            self.owner,
+            team_slug.as_ref()
+        );
+        self.crab.put(route, Some(body)).await
+    }
+
+    /// Delete Copilot customizations for a team.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-team-customizations#delete-copilot-customizations-for-a-team)
+    pub async fn delete_team_customizations(
+        &self,
+        team_slug: impl AsRef<str>,
+    ) -> crate::Result<()> {
+        let route = format!(
+            "/orgs/{}/teams/{}/copilot/customizations",
+            self.owner,
+            team_slug.as_ref()
+        );
+        let res = self.crab._delete(route, None::<&()>).await?;
+        crate::map_github_error(res).await.map(drop)
+    }
 }

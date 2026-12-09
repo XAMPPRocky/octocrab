@@ -890,3 +890,14 @@ pub struct ImmutableReleasesStatus {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enforced_by_owner: Option<bool>,
 }
+
+/// A planning status for a repository.
+///
+/// [GitHub API Documentation](https://docs.github.com/rest/repos/planning-statuses#list-planning-statuses-for-a-repository)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct PlanningStatus {
+    pub id: u64,
+    pub name: String,
+    pub category: String,
+}

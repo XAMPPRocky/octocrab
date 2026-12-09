@@ -413,3 +413,61 @@ pub struct CustomPatternBackfillScan {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pattern_scope: Option<String>,
 }
+
+/// Request entry for bulk dry-running secret scanning custom patterns.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecretScanningCustomPatternToDryRun {
+    pub pattern_id: u64,
+    pub custom_pattern_version: Option<String>,
+}
+
+impl SecretScanningCustomPatternToDryRun {
+    pub fn new(pattern_id: u64, custom_pattern_version: Option<String>) -> Self {
+        Self {
+            pattern_id,
+            custom_pattern_version,
+        }
+    }
+}
+
+/// Response from starting a bulk dry run of secret scanning custom patterns.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SecretScanningCustomPatternBulkDryRunStarted {
+    pub dry_run_id: u64,
+}
+
+/// Per-pattern result in a secret scanning custom pattern bulk dry run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SecretScanningCustomPatternDryRunResult {
+    pub id: u64,
+    pub name: String,
+    pub custom_pattern_version: Option<String>,
+    pub status: String,
+    pub match_count: u64,
+    pub reason: Option<String>,
+}
+
+/// Status of a bulk dry run for secret scanning custom patterns.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SecretScanningCustomPatternBulkDryRunStatus {
+    pub dry_run_id: u64,
+    pub status: String,
+    pub total_repos: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub started_at: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finished_at: Option<Timestamp>,
+    #[serde(default)]
+    pub patterns: Vec<SecretScanningCustomPatternDryRunResult>,
+}
+
+/// Response from cancelling a bulk dry run of secret scanning custom patterns.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SecretScanningCustomPatternBulkDryRunCancelled {
+    pub dry_run_id: u64,
+    pub status: String,
+}
