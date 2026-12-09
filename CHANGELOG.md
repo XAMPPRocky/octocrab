@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.5](https://github.com/XAMPPRocky/octocrab/compare/v0.55.4...v0.55.5) - 2026-12-09
+
+### Other
+
+- added missing endpoint handlers for dependabot, copilot, pulls, repos, users, agent-automations ([#1032](https://github.com/XAMPPRocky/octocrab/pull/1032))
+
 ## [0.55.4](https://github.com/XAMPPRocky/octocrab/compare/v0.55.3...v0.55.4) - 2026-12-08
 
 ### Other
