@@ -226,3 +226,14 @@ pub struct UpdateDependabotRepositoryAccess<'a> {
 pub struct SetDependabotDefaultRepositoryAccessLevel {
     pub default_level: DependabotDefaultRepositoryAccessLevel,
 }
+
+/// Dependabot runner settings for a repository.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DependabotRunnerSettings {
+    pub runner_type: String,
+    #[serde(default)]
+    pub runner_labels: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub runner_group: Option<String>,
+}

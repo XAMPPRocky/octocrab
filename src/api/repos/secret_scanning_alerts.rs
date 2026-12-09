@@ -2,8 +2,11 @@ use super::RepoHandler;
 use crate::models::repos::secret_scanning_alert::{
     BulkCreatedCustomPatterns, CreateSecretScanningCustomPattern,
     DeleteSecretScanningCustomPattern, PushProtectionBypass, PushProtectionBypassReason,
-    SecretScanningAlert, SecretScanningCustomPattern, SecretScanningScanHistory,
-    SecretsScanningAlertLocation, UpdateSecretScanningAlert, UpdateSecretScanningCustomPattern,
+    SecretScanningAlert, SecretScanningCustomPattern,
+    SecretScanningCustomPatternBulkDryRunCancelled, SecretScanningCustomPatternBulkDryRunStarted,
+    SecretScanningCustomPatternBulkDryRunStatus, SecretScanningCustomPatternToDryRun,
+    SecretScanningScanHistory, SecretsScanningAlertLocation, UpdateSecretScanningAlert,
+    UpdateSecretScanningCustomPattern,
 };
 
 /// A client to GitHub's repository Secret Scanning API.
@@ -388,5 +391,48 @@ impl<'octo> RepoSecretScanningAlertsHandler<'octo> {
     pub async fn get_scan_history(&self) -> crate::Result<SecretScanningScanHistory> {
         let route = format!("/{}/secret-scanning/scan-history", self.handler.repo);
         self.handler.crab.get(route, None::<&()>).await
+    }
+
+    /// Starts a bulk dry run for repository secret scanning custom patterns.
+    ///
+    /// See: <https://docs.github.com/rest/secret-scanning/custom-patterns#bulk-dry-run-repository-custom-patterns>
+    pub async fn bulk_dry_run_custom_patterns(
+        &self,
+        patterns: &[SecretScanningCustomPatternToDryRun],
+    ) -> crate::Result<SecretScanningCustomPatternBulkDryRunStarted> {
+        let route = format!(
+            "/{}/secret-scanning/custom-patterns/dry-runs",
+            self.handler.repo
+        );
+        let body = serde_json::json!({ "patterns": patterns });
+        self.handler.crab.post(route, Some(&body)).await
+    }
+
+    /// Gets the status of a bulk dry run for repository secret scanning custom patterns.
+    ///
+    /// See: <https://docs.github.com/rest/secret-scanning/custom-patterns#get-bulk-dry-run-status-for-repository-custom-patterns>
+    pub async fn get_bulk_dry_run_custom_patterns(
+        &self,
+        dry_run_id: u64,
+    ) -> crate::Result<SecretScanningCustomPatternBulkDryRunStatus> {
+        let route = format!(
+            "/{}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}",
+            self.handler.repo
+        );
+        self.handler.crab.get(route, None::<&()>).await
+    }
+
+    /// Cancels a bulk dry run for repository secret scanning custom patterns.
+    ///
+    /// See: <https://docs.github.com/rest/secret-scanning/custom-patterns#cancel-bulk-dry-run-for-repository-custom-patterns>
+    pub async fn cancel_bulk_dry_run_custom_patterns(
+        &self,
+        dry_run_id: u64,
+    ) -> crate::Result<SecretScanningCustomPatternBulkDryRunCancelled> {
+        let route = format!(
+            "/{}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}",
+            self.handler.repo
+        );
+        self.handler.crab.delete(route, None::<&()>).await
     }
 }

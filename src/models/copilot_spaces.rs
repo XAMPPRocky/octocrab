@@ -119,3 +119,96 @@ pub struct CopilotSpaceResource {
 pub struct CopilotSpaceResourcesResponse {
     pub resources: Vec<CopilotSpaceResource>,
 }
+
+/// Copilot code review policy for an enterprise.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EnterpriseCopilotCodeReviewPolicy {
+    pub policy_state: Option<String>,
+}
+
+/// Copilot code review runner configuration for an organization.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OrgCopilotCodeReviewRunner {
+    pub runner_type: String,
+    #[serde(default)]
+    pub runner_labels: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub runner_group_name: Option<String>,
+    pub allow_repository_customization: bool,
+    pub configured_by: String,
+}
+
+/// Default review effort configuration for an organization.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OrgCopilotDefaultReviewEffort {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub configured: Option<String>,
+    pub effective: String,
+    pub github_default: String,
+    pub editable: bool,
+    pub managed_by: String,
+}
+
+/// Copilot code review settings for an organization.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OrgCopilotCodeReviewSettings {
+    pub default_review_effort: OrgCopilotDefaultReviewEffort,
+    #[serde(default)]
+    pub available_review_efforts: Vec<String>,
+}
+
+/// Copilot code review policy for an organization.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OrgCopilotCodeReviewPolicy {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub configured_state: Option<String>,
+    pub effective_state: String,
+    pub editable: bool,
+    pub managed_by: String,
+}
+
+/// Plugin assignment state for a Copilot team customization.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct CopilotTeamPluginAssignment {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+}
+
+/// Copilot customizations for a team.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct CopilotTeamCustomizations {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plugin_assignments: Option<std::collections::HashMap<String, CopilotTeamPluginAssignment>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extra_known_marketplaces: Option<std::collections::HashMap<String, serde_json::Value>>,
+}
+
+/// Review effort configuration for a repository.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RepoCopilotReviewEffort {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub configured: Option<String>,
+    pub effective: String,
+}
+
+/// Copilot code review settings for a repository.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RepoCopilotCodeReviewSettings {
+    pub review_effort: RepoCopilotReviewEffort,
+    #[serde(default)]
+    pub available_review_efforts: Vec<String>,
+    pub severity_filter: String,
+    pub custom_instructions_enabled: bool,
+    pub mcp_enabled: bool,
+    pub cross_repo_context_enabled: bool,
+}

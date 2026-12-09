@@ -1008,4 +1008,21 @@ where {
         );
         self.crab.get(route, None::<&()>).await
     }
+
+    /// Request a Copilot code review for a pull request.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/pulls/copilot-code-review#request-a-copilot-code-review-for-a-pull-request)
+    pub async fn request_copilot_code_review(
+        &self,
+        pull_number: u64,
+        review_effort: Option<&str>,
+    ) -> crate::Result<crate::models::pulls::CopilotCodeReviewRequest> {
+        let route = format!(
+            "/repos/{owner}/{repo}/pulls/{pull_number}/copilot-code-review",
+            owner = self.owner,
+            repo = self.repo,
+        );
+        let body = review_effort.map(|effort| serde_json::json!({ "review_effort": effort }));
+        self.crab.post(route, body.as_ref()).await
+    }
 }

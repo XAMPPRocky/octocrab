@@ -531,6 +531,14 @@ pub type FileDiff = repos::DiffEntry;
 #[deprecated(note = "use repos::DiffEntryStatus instead")]
 pub type FileDiffStatus = repos::DiffEntryStatus;
 
+/// Response from requesting a Copilot code review for a pull request.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct CopilotCodeReviewRequest {
+    pub node_id: String,
+    pub state: String,
+}
+
 #[cfg(test)]
 mod test {
     #[test]

@@ -44,6 +44,7 @@ pub use repos::ImmutableReleasesStatus;
 pub use repos::InvitationPermission;
 pub use repos::IssueType;
 pub use repos::MergedUpstream;
+pub use repos::PlanningStatus;
 pub use repos::RepoHashAlgorithm;
 pub use repos::RepoTopics;
 pub use repos::RepositoryInvitation;
@@ -1664,14 +1665,19 @@ pub use projects_v2::{
 };
 pub mod agents;
 pub use agents::{
-    AgentAutomation, AgentAutomationsResponse, AgentAvailableTool, AgentAvailableToolsResponse,
-    AgentAvailableTrigger, AgentMergeConfiguration, AgentMergeUser, AgentPublicKey,
-    AgentRepositoriesResponse, AgentSecret, AgentSecretsResponse, AgentTask, AgentTasksResponse,
-    AgentVariable, AgentVariablesResponse,
+    AgentAutomation, AgentAutomationActor, AgentAutomationRevision,
+    AgentAutomationRevisionsResponse, AgentAutomationTag, AgentAutomationTagMembership,
+    AgentAutomationTagsResponse, AgentAutomationsResponse, AgentAvailableTool,
+    AgentAvailableToolsResponse, AgentAvailableTrigger, AgentMergeConfiguration, AgentMergeUser,
+    AgentPublicKey, AgentRepositoriesResponse, AgentSecret, AgentSecretsResponse, AgentTask,
+    AgentTasksResponse, AgentVariable, AgentVariablesResponse,
 };
 pub mod copilot_spaces;
 pub use copilot_spaces::{
     CopilotCloudAgentConfiguration, CopilotCodingAgentPermissions, CopilotMetricsReport,
     CopilotSpace, CopilotSpaceCollaborator, CopilotSpaceCollaboratorsResponse,
     CopilotSpaceResource, CopilotSpaceResourcesResponse, CopilotSpacesResponse,
+    CopilotTeamCustomizations, CopilotTeamPluginAssignment, EnterpriseCopilotCodeReviewPolicy,
+    OrgCopilotCodeReviewPolicy, OrgCopilotCodeReviewRunner, OrgCopilotCodeReviewSettings,
+    OrgCopilotDefaultReviewEffort, RepoCopilotCodeReviewSettings, RepoCopilotReviewEffort,
 };

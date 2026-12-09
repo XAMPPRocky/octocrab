@@ -144,6 +144,27 @@ impl<'octo> RepoDependabotHandler<'octo> {
         let route = format!("/{}/dependabot/alerts/{}", self.repo, alert_number);
         self.crab.patch(route, alert_update).await
     }
+
+    /// Gets repository Dependabot runner settings.
+    ///
+    /// See: [GitHub REST API Documentation](https://docs.github.com/rest/dependabot/runner-settings#get-repository-dependabot-runner-settings)
+    pub async fn get_runner_settings(
+        &self,
+    ) -> Result<crate::models::dependabot::DependabotRunnerSettings> {
+        let route = format!("/{}/dependabot/runner-settings", self.repo);
+        self.crab.get(route, None::<&()>).await
+    }
+
+    /// Sets repository Dependabot runner settings.
+    ///
+    /// See: [GitHub REST API Documentation](https://docs.github.com/rest/dependabot/runner-settings#set-repository-dependabot-runner-settings)
+    pub async fn set_runner_settings(
+        &self,
+        body: &impl serde::Serialize,
+    ) -> Result<crate::models::dependabot::DependabotRunnerSettings> {
+        let route = format!("/{}/dependabot/runner-settings", self.repo);
+        self.crab.put(route, Some(body)).await
+    }
 }
 
 /// Handler for repository Dependabot secrets.

@@ -827,4 +827,29 @@ impl<'octo, 'b> EnterpriseCopilotHandler<'octo, 'b> {
         );
         self.handler.crab.get(route, None::<&()>).await
     }
+
+    /// Get the Copilot code review policy for an enterprise.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#get-the-copilot-code-review-policy-for-an-enterprise)
+    pub async fn get_code_review_policy(
+        &self,
+    ) -> crate::Result<crate::models::EnterpriseCopilotCodeReviewPolicy> {
+        let route = format!(
+            "/enterprises/{}/copilot/policies/code-review",
+            self.handler.enterprise
+        );
+        self.handler.crab.get(route, None::<&()>).await
+    }
+
+    /// Set the Copilot code review policy for an enterprise.
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/copilot/copilot-code-review#set-the-copilot-code-review-policy-for-an-enterprise)
+    pub async fn set_code_review_policy(&self, body: &impl serde::Serialize) -> crate::Result<()> {
+        let route = format!(
+            "/enterprises/{}/copilot/policies/code-review",
+            self.handler.enterprise
+        );
+        let res = self.handler.crab._put(route, Some(body)).await?;
+        crate::map_github_error(res).await.map(drop)
+    }
 }
