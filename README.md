@@ -297,3 +297,6 @@ If the app's private key lives in a cloud KMS or an HSM, implement `auth::AppSig
 - **`rustls-ring`** *(default)*: Uses `rustls` with the `ring` cryptography provider.
 - **`rustls-aws-lc-rs`**: Uses `rustls` with AWS-LC.
 - **`opentls`**: Uses native system TLS via OpenSSL / Security-Framework / SChannel.
+
+## Playground
+- Take a look at [playground](./playground/README.md) for a simple example of using Octocrab with [Dioxus](https://dioxuslabs.com/).
