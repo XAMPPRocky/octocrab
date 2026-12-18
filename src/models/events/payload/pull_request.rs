@@ -22,6 +22,7 @@ pub struct PullRequestEventPayload {
 pub enum PullRequestEventAction {
     Opened,
     Closed,
+    Merged,
     Reopened,
     /// Only available on webhook events.
     Edited,
@@ -71,6 +72,7 @@ mod test {
         let actions = vec![
             (r#""opened""#, PullRequestEventAction::Opened),
             (r#""closed""#, PullRequestEventAction::Closed),
+            (r#""merged""#, PullRequestEventAction::Merged),
             (r#""reopened""#, PullRequestEventAction::Reopened),
             (r#""edited""#, PullRequestEventAction::Edited),
             (r#""assigned""#, PullRequestEventAction::Assigned),
