@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.6](https://github.com/XAMPPRocky/octocrab/compare/v0.55.5...v0.55.6) - 2026-12-18
+
+### Other
+
+- added missing `Merged` variant to `PullRequestEventAction` enum ([#1036](https://github.com/XAMPPRocky/octocrab/pull/1036))
+
 ## [0.55.5](https://github.com/XAMPPRocky/octocrab/compare/v0.55.4...v0.55.5) - 2026-12-09
 
 ### Other
