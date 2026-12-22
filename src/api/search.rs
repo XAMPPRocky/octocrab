@@ -221,6 +221,8 @@ pub struct QueryHandler<'octo, 'query, T> {
     sort: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     order: Option<String>,
+    #[serde(skip)]
+    text_match: bool,
 }
 
 impl<'octo, 'query, T> QueryHandler<'octo, 'query, T> {
@@ -235,6 +237,7 @@ impl<'octo, 'query, T> QueryHandler<'octo, 'query, T> {
             return_type: std::marker::PhantomData,
             route,
             sort: None,
+            text_match: false,
         }
     }
 
@@ -269,13 +272,85 @@ impl<'octo, 'query, T> QueryHandler<'octo, 'query, T> {
         self.page = Some(page.into());
         self
     }
+
+    /// Requests text-match metadata in the search response by sending
+    /// `Accept: application/vnd.github.text-match+json`.
+    ///
+    /// When enabled, matching search items populate their `text_matches` field
+    /// (for example on [`models::Repository`], [`models::Code`],
+    /// [`models::Author`], [`models::issues::Issue`],
+    /// [`models::search::CommitSearchResultItem`],
+    /// [`models::search::LabelSearchResultItem`], and
+    /// [`models::search::TopicSearchResultItem`]).
+    ///
+    /// See: [GitHub API Documentation](https://docs.github.com/rest/search/search#text-match-metadata)
+    ///
+    /// ```no_run
+    ///# async fn run() -> octocrab::Result<()> {
+    /// let page = octocrab::instance()
+    ///     .search()
+    ///     .repositories("tetris language:rust")
+    ///     .text_match(true)
+    ///     .send()
+    ///     .await?;
+    ///# Ok(())
+    ///# }
+    /// ```
+    pub fn text_match(mut self, enabled: bool) -> Self {
+        self.text_match = enabled;
+        self
+    }
+
+    /// Overrides the deserialized item type `U` for the search results while
+    /// preserving all query parameters and options.
+    ///
+    /// ```no_run
+    ///# async fn run() -> octocrab::Result<()> {
+    /// #[derive(serde::Deserialize)]
+    /// struct MinimalRepo {
+    ///     full_name: String,
+    /// }
+    ///
+    /// let page = octocrab::instance()
+    ///     .search()
+    ///     .repositories("tetris language:rust")
+    ///     .with_result_type::<MinimalRepo>()
+    ///     .send()
+    ///     .await?;
+    ///# Ok(())
+    ///# }
+    /// ```
+    pub fn with_result_type<U>(self) -> QueryHandler<'octo, 'query, U> {
+        QueryHandler {
+            return_type: std::marker::PhantomData,
+            crab: self.crab,
+            route: self.route,
+            query: self.query,
+            repository_id: self.repository_id,
+            per_page: self.per_page,
+            page: self.page,
+            sort: self.sort,
+            order: self.order,
+            text_match: self.text_match,
+        }
+    }
 }
 
 impl<T: serde::de::DeserializeOwned> QueryHandler<'_, '_, T> {
     /// Send the actual request.
     pub async fn send(self) -> crate::Result<crate::Page<T>> {
-        self.crab
-            .get(&format!("/search/{}", self.route), Some(&self))
-            .await
+        let route = format!("/search/{}", self.route);
+        if self.text_match {
+            let mut headers = http::header::HeaderMap::with_capacity(1);
+            headers.insert(
+                http::header::ACCEPT,
+                http::header::HeaderValue::from_static("application/vnd.github.text-match+json"),
+            );
+            self.crab
+                .get_with_headers(route, Some(&self), Some(headers))
+                .await
+        } else {
+            self.crab.get(route, Some(&self)).await
+        }
     }
 }

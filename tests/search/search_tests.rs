@@ -240,3 +240,61 @@ async fn should_search_code() {
     let item = items.first().unwrap();
     assert_eq!(item.name, "README.md");
 }
+
+#[tokio::test]
+async fn should_search_with_text_match_and_custom_type() {
+    use wiremock::matchers::header;
+
+    let mut mocked_response: serde_json::Value =
+        serde_json::from_str(include_str!("../resources/search_repositories.json")).unwrap();
+    mocked_response["items"][0]["text_matches"] = serde_json::json!([{
+        "object_url": "https://api.github.com/repositories/260152030",
+        "object_type": "Repository",
+        "property": "name",
+        "fragment": "octocrab",
+        "matches": [{ "text": "octocrab", "indices": [0, 8] }]
+    }]);
+
+    let mock_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/search/repositories"))
+        .and(header("accept", "application/vnd.github.text-match+json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(&mocked_response))
+        .mount(&mock_server)
+        .await;
+
+    let client = setup_octocrab(&mock_server.uri());
+    let mut response = client
+        .search()
+        .repositories("octocrab")
+        .text_match(true)
+        .send()
+        .await
+        .unwrap();
+
+    let items = response.take_items();
+    assert_eq!(items.len(), 1);
+    let matches = items[0].text_matches.as_ref().unwrap();
+    assert_eq!(matches[0].fragment.as_deref(), Some("octocrab"));
+    assert_eq!(
+        matches[0].matches.as_ref().unwrap()[0].text.as_deref(),
+        Some("octocrab")
+    );
+
+    #[derive(Deserialize)]
+    struct CustomRepo {
+        name: String,
+        text_matches: Option<Vec<models::search::SearchResultTextMatch>>,
+    }
+
+    let custom = client
+        .search()
+        .repositories("octocrab")
+        .text_match(true)
+        .with_result_type::<CustomRepo>()
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(custom.items[0].name, "octocrab");
+    assert!(custom.items[0].text_matches.is_some());
+}

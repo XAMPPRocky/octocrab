@@ -7,7 +7,7 @@ use crate::models::{
     GitUser, LabelId, MinimalRepository, SimpleUser,
 };
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Hash, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct SearchResultTextMatch {
     pub fragment: Option<String>,
@@ -17,7 +17,7 @@ pub struct SearchResultTextMatch {
     pub property: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Hash, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Match {
     pub indices: Option<Vec<i64>>,
@@ -25,7 +25,7 @@ pub struct Match {
 }
 
 /// Commit Search Result Item
-///  
+///
 /// OpenAPI reference: #/components/schemas/commit-search-result-item
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[non_exhaustive]

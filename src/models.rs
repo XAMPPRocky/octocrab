@@ -594,6 +594,8 @@ pub struct Author {
     pub patch_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_matches: Option<Vec<crate::models::search::SearchResultTextMatch>>,
 }
 
 /// If a string is empty then deserialize it as none
@@ -1036,6 +1038,8 @@ pub struct Repository {
     pub parent: Option<Box<Repository>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<Box<Repository>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_matches: Option<Vec<crate::models::search::SearchResultTextMatch>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1258,6 +1262,8 @@ pub struct Code {
     pub git_url: Url,
     pub html_url: Url,
     pub repository: Repository,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_matches: Option<Vec<crate::models::search::SearchResultTextMatch>>,
 }
 
 #[derive(Debug, Clone, Hash, Eq, PartialEq, Serialize, Deserialize)]
