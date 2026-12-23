@@ -41,6 +41,8 @@ pub struct Issue {
     pub closed_by: Option<Author>,
     pub created_at: jiff::Timestamp,
     pub updated_at: jiff::Timestamp,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_matches: Option<Vec<crate::models::search::SearchResultTextMatch>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
