@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.7](https://github.com/XAMPPRocky/octocrab/compare/v0.55.6...v0.55.7) - 2026-12-23
+
+### Other
+
+- added text_matches to SearchResult model, `text_match` and `with_result_type` to QueryHandler, see `examples/text_match.rs` ([#1039](https://github.com/XAMPPRocky/octocrab/pull/1039))
+
 ## [0.55.6](https://github.com/XAMPPRocky/octocrab/compare/v0.55.5...v0.55.6) - 2026-12-18
 
 ### Other
